@@ -21,3 +21,22 @@ WHERE ranking = 1;
 ```
 
 Resultado: 18,484 filas, una por cliente.
+
+## CTEs: la idea
+
+Una CTE es un resultado intermedio al que se le pone nombre dentro del WITH, para luego usarlo como si fuera una tabla en el SELECT de abajo. Conviene cuando primero hay que calcular algo (por ejemplo, el total por cliente) y luego usar ese resultado (contar los que superan 5,000). Solo existe durante esa consulta.
+
+### Ejemplo: clientes con más de 5,000 en compras
+
+```sql
+WITH ventas_por_cliente AS (
+    SELECT CustomerKey, SUM(SalesAmount) AS total
+    FROM dbo.FactInternetSales
+    GROUP BY CustomerKey
+)
+SELECT COUNT(*) AS clientes_grandes
+FROM ventas_por_cliente
+WHERE total > 5000;
+```
+
+Resultado: 1,732 clientes.
