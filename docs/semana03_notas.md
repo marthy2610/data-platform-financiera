@@ -29,3 +29,25 @@ Capas: `stg` (copia fiel de los CSV, todo en texto) y `dw` (modelo estrella limp
 | **Validación** | 682 filas; `SUM(amount)` = 103,261,740 y `SUM(payments)` = 2,858,033, iguales en CSV, `stg.loan` y `dw.FactLoan` |
 
 El conteo de filas (682) coincidía con el origen, pero no basta: solo prueba que no faltan filas, no que los valores sean correctos. Me faltó comparar SUM(payments) contra el CSV; con el error x100, esa suma habría salido cien veces mayor y lo habría delatado. Lección: validar con una suma de control por cada columna numérica, además del conteo.
+
+## Incidencia: valores `?` en district
+
+| Campo | Valor |
+|---|---|
+| **Objeto** | `stg.district` (origen `district.csv`) |
+| **Regla** | Las columnas numéricas no deben contener texto (dimensiones: **completitud** y **validez**) |
+| **Filas que incumplen** | 1 de 77 (distrito 69, Jesenik), 1,30 % |
+| **Columnas afectadas** | `A12` (desempleo 1995) y `A15` (delitos 1995) |
+| **Tratamiento** | `NULLIF(col, '?')` para convertir a `NULL`, no a 0 |
+
+Se usa NULL y no 0 porque SUM y AVG ignoran los NULL, así que el dato desconocido no entra al cálculo. Un 0 sí entraría y diría falsamente "desempleo cero", bajando el promedio de la región.
+
+## Resultado: riesgo por región
+
+| Región | % por cantidad | % por monto |
+|---|---|---|
+| north Moravia | 16,24 % | 23,25 % |
+| south Moravia | 11,28 % | 15,37 % |
+| Prague | 7,59 % | 14,26 % |
+
+Mencionaría primero north Moravia, que lidera en cantidad (16,24 %) y en monto (23,25 %). Prague merece una nota aparte: por cantidad parece sana (7,59 %), pero por monto sube a 14,26 %, porque sus pocos préstamos en problema son grandes. Advertencia: el monto es lo prestado originalmente, no el saldo pendiente, y el estado es una foto actual.
